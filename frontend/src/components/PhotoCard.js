@@ -11,174 +11,88 @@ export default function PhotoCard({ photo, rank, onBet }) {
 
   const getCategoryColor = (category) => {
     switch (category?.toLowerCase()) {
-      case 'epic':
-        return 'text-yellow-400 bg-yellow-500/20 border-yellow-500/30';
-      case 'based':
-        return 'text-purple-400 bg-purple-500/20 border-purple-500/30';
-      case 'mid':
-        return 'text-blue-400 bg-blue-500/20 border-blue-500/30';
-      case 'cringe':
-        return 'text-red-400 bg-red-500/20 border-red-500/30';
-      default:
-        return 'text-slate-400 bg-slate-500/20 border-slate-500/30';
+      case 'epic': return 'text-yellow-400 bg-yellow-500/20 border-yellow-500/30';
+      case 'based': return 'text-purple-400 bg-purple-500/20 border-purple-500/30';
+      default: return 'text-slate-400 bg-slate-500/20 border-slate-500/30';
     }
   };
 
-  const getCategoryEmoji = (category) => {
-    switch (category?.toLowerCase()) {
-      case 'epic': return '🔥';
-      case 'based': return '😎';
-      case 'mid': return '👌';
-      case 'cringe': return '😬';
-      default: return '📸';
-    }
-  };
+  const scoreNum = parseFloat(photo.aiScore || 5);
+  const displayScore = isNaN(scoreNum) ? '5.0' : scoreNum.toFixed(1);
 
-  const handleBet = (amount) => {
-    if (onBet) {
-      onBet(photo.id, amount);
-    }
-    setShowBetModal(false);
-  };
+  // ✅ FIX: Prefer 'url' from backend if available, fallback to IPFS gateway logic
+  const imgSrc = photo.url || photo.ipfsUrl || '/placeholder.jpg';
 
   return (
     <>
       <div className="card card-hover group relative overflow-hidden">
-        {/* Rank Badge */}
+        {/* Rank */}
         {rank && rank <= 3 && (
           <div className="absolute top-4 left-4 z-10">
-            <div className={`
-              w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg
-              ${rank === 1 ? 'bg-yellow-500 text-yellow-900' : ''}
-              ${rank === 2 ? 'bg-slate-400 text-slate-900' : ''}
-              ${rank === 3 ? 'bg-orange-600 text-orange-100' : ''}
-            `}>
+            <div className="w-8 h-8 bg-yellow-500 text-black rounded-full flex items-center justify-center font-bold">
               #{rank}
             </div>
           </div>
         )}
 
-        {/* AI Category Badge */}
+        {/* Category */}
         <div className="absolute top-4 right-4 z-10">
           <span className={`badge ${getCategoryColor(photo.aiCategory)}`}>
-            {getCategoryEmoji(photo.aiCategory)} {photo.aiCategory || 'Mid'}
+            {photo.aiVibeCheck || '📸 Photo'}
           </span>
         </div>
 
-        {/* Photo Image */}
+        {/* Image */}
         <div className="relative w-full h-64 bg-slate-900 rounded-lg overflow-hidden mb-4">
-          {!imageError ? (
-            <Image
-              src={photo.ipfsUrl || '/placeholder.jpg'}
-              alt={`Photo #${photo.id}`}
-              fill
-              className="object-cover group-hover:scale-110 transition-transform duration-300"
-              onError={() => setImageError(true)}
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center text-slate-500">
-              <div className="text-center">
-                <div className="text-6xl mb-2">📸</div>
-                <p className="text-sm">Image not available</p>
-              </div>
-            </div>
-          )}
-
-          {/* Overlay on hover */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-            <div className="absolute bottom-0 left-0 right-0 p-4">
-              <button
-                onClick={() => setShowBetModal(true)}
-                className="w-full btn-primary"
-              >
-                💰 Place Bet
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* AI Score */}
-        <div className="mb-4">
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-2">
-              <Star className="w-5 h-5 text-pink-400" />
-              <span className="text-sm text-slate-400">AI Score</span>
-            </div>
-            <div className="text-2xl font-bold text-pink-400">
-              {photo.aiScore?.toFixed(1) || '5.0'}/10
-            </div>
-          </div>
+          <Image
+            src={imgSrc}
+            alt="Battle Photo"
+            fill
+            className="object-cover"
+            onError={() => setImageError(true)}
+            unoptimized // Helps with external images in some Next.js configs
+          />
           
-          {/* Progress bar */}
-          <div className="w-full bg-slate-700 rounded-full h-2">
-            <div
-              className="bg-gradient-to-r from-pink-500 to-purple-500 h-2 rounded-full transition-all duration-500"
-              style={{ width: `${((photo.aiScore || 5) / 10) * 100}%` }}
-            />
+          {/* Hover Overlay */}
+          <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+            <button onClick={() => setShowBetModal(true)} className="btn-primary">
+              💰 Bet ETH
+            </button>
           </div>
         </div>
-
-        {/* AI Commentary */}
-        {photo.aiCommentary && (
-          <div className="bg-slate-900/50 rounded-lg p-3 mb-4 border border-slate-700">
-            <div className="flex items-start gap-2">
-              <MessageSquare className="w-4 h-4 text-purple-400 mt-1 flex-shrink-0" />
-              <p className="text-sm text-slate-300 italic">
-                "{photo.aiCommentary}"
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Vibe Check */}
-        {photo.aiVibeCheck && (
-          <div className="text-center mb-4">
-            <div className="inline-block bg-gradient-to-r from-purple-500/20 to-pink-500/20 rounded-lg px-4 py-2 border border-purple-500/30">
-              <p className="text-sm font-semibold text-purple-300">
-                {photo.aiVibeCheck}
-              </p>
-            </div>
-          </div>
-        )}
 
         {/* Stats */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="bg-slate-900/50 rounded-lg p-3">
-            <div className="flex items-center gap-2 text-green-400 mb-1">
+        <div className="space-y-3">
+          <div className="flex justify-between items-center">
+            <div className="flex items-center gap-2 text-pink-400">
+              <Star className="w-4 h-4" />
+              <span className="font-bold">{displayScore}/10</span>
+            </div>
+            {/* ✅ FIX: ETH Currency */}
+            <div className="flex items-center gap-2 text-green-400">
               <TrendingUp className="w-4 h-4" />
-              <span className="text-xs">Total Bets</span>
-            </div>
-            <div className="text-lg font-bold">
-              ${parseFloat(photo.totalBets || 0).toFixed(3)}
+              <span className="font-bold">{parseFloat(photo.totalBets || 0).toFixed(4)} ETH</span>
             </div>
           </div>
 
-          <div className="bg-slate-900/50 rounded-lg p-3">
-            <div className="flex items-center gap-2 text-blue-400 mb-1">
-              <User className="w-4 h-4" />
-              <span className="text-xs">Submitter</span>
-            </div>
-            <div className="text-xs font-mono">
-              {photo.submitter ? `${photo.submitter.slice(0, 6)}...${photo.submitter.slice(-4)}` : 'Unknown'}
-            </div>
+          <div className="w-full bg-slate-700 h-1.5 rounded-full overflow-hidden">
+            <div className="bg-gradient-to-r from-pink-500 to-purple-500 h-full" style={{ width: `${scoreNum * 10}%` }} />
           </div>
+
+          <p className="text-xs text-slate-400 italic line-clamp-2">
+            "{photo.aiCommentary}"
+          </p>
         </div>
-
-        {/* Bet Button (mobile) */}
-        <button
-          onClick={() => setShowBetModal(true)}
-          className="w-full btn-primary mt-4 md:hidden"
-        >
-          💰 Place Bet
-        </button>
       </div>
 
-      {/* Bet Modal */}
       {showBetModal && (
         <BetModal
           photo={photo}
           onClose={() => setShowBetModal(false)}
-          onBet={handleBet}
+          onBet={(amount) => {
+            onBet(photo.id, amount);
+            setShowBetModal(false);
+          }}
         />
       )}
     </>
